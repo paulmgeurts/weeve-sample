@@ -1,0 +1,9 @@
+--swiftversion 6.2
+--indent 4
+--maxwidth 130
+--wraparguments before-first
+--wrapcollections before-first
+--stripunusedargs closure-only
+--self remove
+--importgrouping alpha
+--disable wrapMultilineStatementBraces

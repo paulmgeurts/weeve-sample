@@ -1,0 +1,117 @@
+# Declarative project definition — the .xcodeproj is generated and
+# gitignored. After changing this file, run: xcodegen generate
+#
+# Both apps share the same sources (Apps/Shared) and the same CloudKit
+# container — that shared container IS the sync integration.
+name: Weeve
+options:
+  bundleIdPrefix: app.weeve
+  xcodeVersion: "16.0"
+
+settingGroups:
+  signing:
+    base:
+      SWIFT_VERSION: "6.0"
+      SWIFT_STRICT_CONCURRENCY: complete
+      CODE_SIGN_STYLE: Automatic
+      # Override XcodeGen's legacy "iPhone Developer" default, which no
+      # longer matches modern certificates and can yield unsigned builds.
+      CODE_SIGN_IDENTITY: Apple Development
+      # Paul's personal team (verify this matches the paid account):
+      DEVELOPMENT_TEAM: GK8G8823P5
+      # Icon Composer bundle at Apps/Shared/AppIcon.icon, shared by both apps.
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+
+packages:
+  WeeveCore:
+    path: Packages/WeeveCore
+  WeeveSync:
+    path: Packages/WeeveSync
+  WeeveAI:
+    path: Packages/WeeveAI
+  WeeveDesignSystem:
+    path: Packages/WeeveDesignSystem
+  WeeveFeatures:
+    path: Packages/WeeveFeatures
+
+targetTemplates:
+  WeeveApp:
+    type: application
+    sources:
+      - Apps/Shared
+    settings:
+      groups: [signing]
+    dependencies:
+      - package: WeeveCore
+      - package: WeeveSync
+      - package: WeeveAI
+      - package: WeeveDesignSystem
+      - package: WeeveFeatures
+        products:
+          - CaptureFeature
+          - TranscriptsFeature
+
+targets:
+  Weeve:
+    templates: [WeeveApp]
+    platform: iOS
+    deploymentTarget: "18.0"
+    info:
+      path: Apps/iOS/Weeve/Info.plist
+      properties:
+        UILaunchScreen: {}
+        NSMicrophoneUsageDescription: Weeve records audio to transcribe your voice notes.
+        NSSpeechRecognitionUsageDescription: Weeve transcribes your recordings on-device.
+        UIBackgroundModes:
+          - audio
+          - remote-notification
+    entitlements:
+      path: Apps/iOS/Weeve/Weeve.entitlements
+      properties:
+        com.apple.developer.icloud-services:
+          - CloudKit
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.app.weeve.companion
+        aps-environment: development
+
+  WeeveMac:
+    templates: [WeeveApp]
+    platform: macOS
+    deploymentTarget: "15.0"
+    info:
+      path: Apps/macOS/WeeveMac/Info.plist
+      properties:
+        NSMicrophoneUsageDescription: Weeve records audio to transcribe your voice notes.
+        NSSpeechRecognitionUsageDescription: Weeve transcribes your recordings on-device.
+    entitlements:
+      path: Apps/macOS/WeeveMac/WeeveMac.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.device.audio-input: true
+        com.apple.developer.icloud-services:
+          - CloudKit
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.app.weeve.companion
+        # macOS uses the prefixed key; plain aps-environment is iOS-only.
+        com.apple.developer.aps-environment: development
+
+schemes:
+  Weeve:
+    build:
+      targets:
+        Weeve: all
+    run:
+      config: Debug
+      environmentVariables:
+        # Set a real key locally to exercise AnthropicSummarizer; without it
+        # the app uses MockSummarizer.
+        ANTHROPIC_API_KEY: ""
+  WeeveMac:
+    build:
+      targets:
+        WeeveMac: all
+    run:
+      config: Debug
+      environmentVariables:
+        ANTHROPIC_API_KEY: ""
