@@ -28,6 +28,7 @@ public actor SpeechLiveTranscriber: LiveTranscriber {
 
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
+        request.requiresOnDeviceRecognition = true
         self.request = request
 
         #if os(iOS)
