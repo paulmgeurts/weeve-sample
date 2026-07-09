@@ -1,0 +1,16 @@
+repos:
+  - repo: local
+    hooks:
+      - id: swiftformat
+        name: SwiftFormat
+        description: Checks Swift files are formatted (uses your existing .swiftformat)
+        entry: swiftformat --lint
+        language: system
+        files: \.swift$
+
+      - id: swiftlint
+        name: SwiftLint
+        description: Lints Swift files against .swiftlint.yml
+        entry: swiftlint lint --quiet --strict
+        language: system
+        files: \.swift$

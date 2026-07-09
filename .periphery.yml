@@ -1,0 +1,30 @@
+# Periphery configuration — https://github.com/peripheryapp/periphery
+#
+# Install: brew install periphery
+# Run:     periphery scan
+#
+# First run on an existing codebase will likely surface a real backlog.
+# Triage with `retain_public` off first to see everything, then narrow.
+
+# Point this at your workspace/project — adjust to match your setup.
+# If you use an .xcodeproj:
+project: Weeve.xcodeproj
+schemes:
+  - YourApp
+targets:
+  - YourApp
+
+# If you're pure SPM instead, comment the above out and use:
+# clean_build: true
+
+# Public API (e.g. in a framework/module consumed elsewhere) is often
+# "unused" from Periphery's point of view but still intentionally exposed.
+# Flip to false only for app targets with no external consumers.
+retain_public: false
+
+# Skip generated/vendored code
+report_exclude:
+  - "**/Generated/**"
+  - "**/.build/**"
+
+format: xcode

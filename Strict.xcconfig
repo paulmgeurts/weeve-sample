@@ -1,0 +1,20 @@
+// Strict.xcconfig
+// Include this from your target/project .xcconfig (or set these keys directly
+// in Build Settings) to get the closest Swift equivalent of a "strict mode".
+
+// Swift 6 concurrency checking — catches data races at compile time.
+SWIFT_STRICT_CONCURRENCY = complete
+SWIFT_APPROACHABLE_CONCURRENCY = YES
+
+// Require explicit `any` for existential types (avoids accidental
+// existential boxing / performance surprises).
+SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY = YES
+
+// Don't let warnings quietly accumulate — an AI agent (or a person)
+// editing code should see failures, not warnings it can ignore.
+SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+GCC_TREAT_WARNINGS_AS_ERRORS = YES
+
+// Extra static analysis on the ObjC/C side of things, if you have any.
+CLANG_ANALYZER_NONNULL = YES
+CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE
