@@ -34,7 +34,13 @@ final class AppDependencies {
         // The simulator has no speech input; the mock scripts a transcription.
         transcriber = MockLiveTranscriber()
         #else
-        transcriber = SpeechLiveTranscriber()
+        if #available(iOS 26.0, macOS 26.0, *) {
+            // Preferred: works without Siri/Dictation enabled and yields
+            // sentence-level segments (see SpeechAnalyzerLiveTranscriber).
+            transcriber = SpeechAnalyzerLiveTranscriber()
+        } else {
+            transcriber = SpeechLiveTranscriber()
+        }
         #endif
 
         // Development key via scheme environment variable; production should

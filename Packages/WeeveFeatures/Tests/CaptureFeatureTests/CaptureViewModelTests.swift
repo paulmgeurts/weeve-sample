@@ -1,8 +1,8 @@
+@testable import CaptureFeature
 import Foundation
 import Testing
 import WeeveAI
 import WeeveCore
-@testable import CaptureFeature
 
 @MainActor
 struct CaptureViewModelTests {
@@ -56,4 +56,41 @@ struct CaptureViewModelTests {
         #expect(try await store.allTranscripts().isEmpty)
         #expect(viewModel.state == .idle)
     }
+
+    @Test func failedTranscriptionSurfacesSpecificMessage() async throws {
+        let viewModel = CaptureViewModel(
+            transcriber: FailingLiveTranscriber(error: TranscriptionError.siriAndDictationDisabled),
+            store: InMemoryTranscriptStore()
+        )
+
+        viewModel.startRecording()
+        await viewModel.transcriptionTask?.value
+
+        #expect(viewModel.errorMessage?.contains("Siri or Dictation") == true)
+        #expect(viewModel.state == .idle)
+    }
+
+    @Test func userMessagesDistinguishFailureCauses() {
+        #expect(CaptureViewModel.userMessage(for: TranscriptionError.microphonePermissionDenied)
+            .contains("Microphone"))
+        #expect(CaptureViewModel.userMessage(for: TranscriptionError.modelUnavailable)
+            .contains("speech model"))
+        #expect(CaptureViewModel.userMessage(for: TranscriptionError.localeNotSupported)
+            .contains("language"))
+        struct Unrelated: Error {}
+        #expect(CaptureViewModel.userMessage(for: Unrelated())
+            == "Transcription failed. Check microphone and speech permissions.")
+    }
+}
+
+private struct FailingLiveTranscriber: LiveTranscriber {
+    let error: any Error
+
+    var isAvailable: Bool { false }
+
+    func startTranscribing() throws -> AsyncThrowingStream<TranscriptionUpdate, any Error> {
+        throw error
+    }
+
+    func stopTranscribing() {}
 }

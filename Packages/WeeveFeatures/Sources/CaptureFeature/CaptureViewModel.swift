@@ -62,7 +62,7 @@ public final class CaptureViewModel {
                 }
             } catch {
                 Log.capture.error("Transcription failed: \(error)")
-                errorMessage = "Transcription failed. Check microphone and speech permissions."
+                errorMessage = Self.userMessage(for: error)
                 state = .idle
             }
         }
@@ -95,5 +95,23 @@ public final class CaptureViewModel {
             errorMessage = "Could not save the recording."
         }
         state = .idle
+    }
+
+    /// Internal for tests.
+    static func userMessage(for error: any Error) -> String {
+        switch error as? TranscriptionError {
+        case .microphonePermissionDenied:
+            "Microphone access is denied. Allow it in Settings to record."
+        case .speechPermissionDenied:
+            "Speech recognition access is denied. Allow it in Settings to record."
+        case .siriAndDictationDisabled:
+            "On-device transcription needs Siri or Dictation enabled in System Settings > Keyboard."
+        case .modelUnavailable:
+            "The speech model isn't installed yet. Connect to the internet and try again."
+        case .localeNotSupported:
+            "On-device transcription doesn't support your language yet."
+        case .recognizerUnavailable, nil:
+            "Transcription failed. Check microphone and speech permissions."
+        }
     }
 }

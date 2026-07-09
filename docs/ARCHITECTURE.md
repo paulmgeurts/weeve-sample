@@ -61,7 +61,12 @@ Each feature target contains:
 
 1. `CaptureViewModel.startRecording()` asks the injected `LiveTranscriber`
    for an `AsyncThrowingStream<TranscriptionUpdate, Error>`.
-   - Device: `SpeechLiveTranscriber` (AVAudioEngine + SFSpeechRecognizer).
+   - Device on iOS/macOS 26+: `SpeechAnalyzerLiveTranscriber`
+     (AVAudioEngine + SpeechAnalyzer/SpeechTranscriber) — works without
+     Siri/Dictation enabled and yields sentence-level segments.
+   - Device on older OS versions: `SpeechLiveTranscriber`
+     (AVAudioEngine + SFSpeechRecognizer); requires Siri or Dictation to be
+     enabled for its on-device engine.
    - Simulator/tests/previews: `MockLiveTranscriber` (scripted).
 2. `TranscriptAssembler` folds partial updates into `volatileText` and final
    updates into `TranscriptSegment`s.
@@ -86,8 +91,9 @@ Each feature target contains:
 
 ## Known simplifications (prototype)
 
-- `SpeechLiveTranscriber` reports the session as one utterance → one
-  segment. Migrate to the iOS 26 `SpeechAnalyzer` API for sentence-level
+- The legacy `SpeechLiveTranscriber` fallback (pre-26 OSes) reports the
+  session as one utterance → one segment. The primary
+  `SpeechAnalyzerLiveTranscriber` path already produces sentence-level
   segments with real timestamps.
 - Audio is not persisted — only the transcription. If audio files become a
   feature, store them as `CKAsset`s next to the record.

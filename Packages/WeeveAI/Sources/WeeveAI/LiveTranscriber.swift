@@ -32,4 +32,13 @@ public enum TranscriptionError: Error, Equatable {
     case recognizerUnavailable
     case speechPermissionDenied
     case microphonePermissionDenied
+    /// No on-device speech model exists for the user's language.
+    case localeNotSupported
+    /// The speech model assets are not installed and could not be
+    /// downloaded (typically: first run without a network connection).
+    case modelUnavailable
+    /// The legacy `SFSpeechRecognizer` on-device engine refuses to run while
+    /// both Siri and Dictation are disabled in system settings
+    /// (kLSRErrorDomain). Only reachable on OS versions before 26.
+    case siriAndDictationDisabled
 }

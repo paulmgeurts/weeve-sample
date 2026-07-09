@@ -5,9 +5,10 @@ import WeeveCore
 
 /// On-device live transcription via `SFSpeechRecognizer` + `AVAudioEngine`.
 ///
-/// Reports the whole session as a single utterance (one final segment).
-/// Migrating to the iOS 26 `SpeechAnalyzer` API for proper sentence-level
-/// segmentation is tracked in docs/ARCHITECTURE.md.
+/// Legacy fallback for OS versions before 26 — newer systems use
+/// `SpeechAnalyzerLiveTranscriber`. Reports the whole session as a single
+/// utterance (one final segment), and its on-device engine only runs while
+/// Siri or Dictation is enabled in system settings.
 public actor SpeechLiveTranscriber: LiveTranscriber {
     private let audioEngine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -63,7 +64,7 @@ public actor SpeechLiveTranscriber: LiveTranscriber {
             }
             if let error {
                 Log.capture.error("Recognition failed: \(error)")
-                continuation.finish(throwing: error)
+                continuation.finish(throwing: Self.mapRecognitionError(error))
             }
         }
 
@@ -83,6 +84,18 @@ public actor SpeechLiveTranscriber: LiveTranscriber {
         request = nil
         recognitionTask = nil
         Log.capture.info("Speech transcription stopped")
+    }
+
+    /// The legacy on-device engine (kLSRErrorDomain) refuses to run while
+    /// both Siri and Dictation are off — surface that as a typed error so
+    /// the UI can point users at the right setting instead of blaming
+    /// app permissions.
+    private static func mapRecognitionError(_ error: any Error) -> any Error {
+        let nsError = error as NSError
+        if nsError.domain == "kLSRErrorDomain" {
+            return TranscriptionError.siriAndDictationDisabled
+        }
+        return error
     }
 
     private func requestPermissions() async throws {
