@@ -30,8 +30,15 @@ and return findings without editing the working tree.
   transcription timing remains `Double` seconds to preserve Speech precision.
 - The shared assembler returns segment drafts; Swift continues assigning
   persistent transcript-segment UUIDs until persistence models migrate.
-- `KMPAnthropicSummarizer` is a Swift actor. Kotlin objects are converted to
-  native `Sendable` Swift values inside the actor before results return.
+- `KMPAnthropicSummarizer` is a Swift actor and the sole caller of the
+  summary lifecycle API. Kotlin objects are converted to native `Sendable`
+  Swift values inside the actor before results return.
+- Export suspend entry points as top-level Kotlin functions. SKIE generates
+  instance async wrappers as concurrent Swift calls, and Swift 6 correctly
+  rejects sending an actor-owned, non-`Sendable` Kotlin receiver into them.
+  A Kotlin-owned internal facade holds the Ktor client; top-level configure,
+  summarize, and close functions provide the Swift boundary without unsafe
+  Sendable declarations.
 - No `@unchecked Sendable`, `@preconcurrency import WeeveShared`,
   `nonisolated(unsafe)`, `Task.detached`, semaphores, or Combine.
 
@@ -54,10 +61,12 @@ Future flows exposed through SKIE are non-throwing. Recoverable failures are
 event values, because custom exceptions escaping a Flow can terminate the
 Swift process. SwiftUI `.task` remains the owner of observation lifetimes.
 
-The Ktor client is long-lived per facade, has 15-second connect and 60-second
-request/socket timeouts, performs no automatic POST retries, and exposes a
-synchronous `close()` for tests and configuration changes. It never logs API
-keys, prompts, transcript text, response bodies, or raw provider errors.
+The Ktor client is long-lived inside a Kotlin-owned facade, has 15-second
+connect and 60-second request/socket timeouts, performs no automatic POST
+retries, and is closed by an exported synchronous top-level function for
+tests and configuration changes. The Swift actor serializes access to this
+lifecycle. It never logs API keys, prompts, transcript text, response bodies,
+or raw provider errors.
 
 The Swift package graph is `WeeveKMPBridge -> WeeveShared binary + WeeveAI +
 WeeveCore`; `CaptureFeature` and the app composition root depend on the bridge.
@@ -75,7 +84,7 @@ without creating a WeeveAI dependency cycle.
 4. `codex/kmp-03-summary-network` — prompt generation, Ktor Anthropic client,
    response parsing, privacy-safe errors, and MockEngine tests.
 5. `codex/kmp-04-swift-bridge` — production Swift value mappers, actor-owned
-   summary client, main-actor assembler adapter, and strict-concurrency tests.
+   facade access, main-actor assembler adapter, and strict-concurrency tests.
 6. `codex/kmp-05-app-cutover` — wire both features and keep the Swift summary
    client behind `WEEVE_USE_LEGACY_SUMMARIZER=1` for rollback.
 7. `codex/kmp-06-cleanup` — remove duplicate Swift implementations and the

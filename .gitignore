@@ -5,6 +5,14 @@ Weeve.xcodeproj/
 .build/
 .swiftpm/
 
+# Kotlin / Gradle
+KMP/.gradle/
+KMP/.kotlin/
+KMP/**/build/
+
+# Generated local KMP binary consumed by SwiftPM
+Packages/WeeveKMP/Artifacts/WeeveShared.xcframework/
+
 # Xcode
 DerivedData/
 xcuserdata/
