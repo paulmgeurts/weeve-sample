@@ -12,9 +12,19 @@ seconds on the Mac host.
 
 ```bash
 brew install xcodegen        # once
-xcodegen generate            # generates the gitignored Weeve.xcodeproj
+./Scripts/bootstrap.sh       # builds KMP, generates Xcode, resolves packages
 open Weeve.xcodeproj         # schemes: Weeve (iOS), WeeveMac (macOS)
 ```
+
+The bootstrap order matters: `WeeveShared.xcframework` is generated locally
+and ignored by Git, but SwiftPM must be able to find it when Xcode first
+resolves `WeeveKMPBridge`. Re-run the bootstrap after a fresh checkout or a
+Kotlin toolchain change.
+
+The KMP build requires JDK 17. `JAVA_HOME` is used when valid; otherwise the
+scripts ask macOS for an installed JDK 17. Android compilation in the full
+test gate also requires an Android SDK configured through `ANDROID_HOME` or
+the standard Android Studio location.
 
 Signing uses `DEVELOPMENT_TEAM` from `project.yml`. The shared CloudKit
 container `iCloud.app.weeve.companion` is registered to that team; first
@@ -49,5 +59,8 @@ Packages/
   WeeveAI               transcription + summarization       (shared w/ macOS)
   WeeveDesignSystem     tokens + components
   WeeveFeatures         CaptureFeature, TranscriptsFeature
+  WeeveKMP              local binary-package wrapper
+  WeeveKMPBridge        Swift concurrency and DTO adapters
+KMP/shared              Kotlin Multiplatform business/networking layer
 project.yml             XcodeGen manifest (xcodeproj is generated)
 ```

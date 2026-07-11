@@ -3,10 +3,14 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DEFAULT_JAVA_HOME="$HOME/Library/Java/JavaVirtualMachines/ms-17.0.16/Contents/Home"
 
 if [[ ! -x "${JAVA_HOME:-}/bin/java" ]]; then
-  export JAVA_HOME="$DEFAULT_JAVA_HOME"
+  JAVA_17_HOME="$(/usr/libexec/java_home -v 17 2>/dev/null || true)"
+  if [[ ! -x "$JAVA_17_HOME/bin/java" ]]; then
+    echo "JDK 17 is required. Set JAVA_HOME to a JDK 17 installation." >&2
+    exit 1
+  fi
+  export JAVA_HOME="$JAVA_17_HOME"
 fi
 
 CONFIGURATION="${1:-release}"

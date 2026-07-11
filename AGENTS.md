@@ -40,6 +40,10 @@ Changing `Apps/Shared` requires both app targets to build — it compiles
 into each. If provisioning errors appear on a fresh machine, add
 `-allowProvisioningUpdates`.
 
+On a fresh checkout, prepare Xcode with `./Scripts/bootstrap.sh`. The script
+builds the gitignored KMP XCFramework before Xcode resolves the local
+`WeeveKMPBridge` package, then generates the project and resolves packages.
+
 ## Package map (dependencies point downward only)
 
 | Package | What lives there | Depends on |
