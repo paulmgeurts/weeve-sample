@@ -14,16 +14,16 @@
 └───────┬─────────────────┬───────────────┬───────┘
         │                 │               │
 ┌───────▼──────┐  ┌───────▼──────┐ ┌──────▼─────────────┐
-│  WeeveAI     │  │  WeeveCore   │ │ WeeveDesignSystem  │
-│ Summarizer,  │  │ models,      │ │ tokens, components │
-│ LiveTranscriber│ │ TranscriptStore│ │ (no domain deps) │
-└───────┬──────┘  └───────▲──────┘ └────────────────────┘
-        │                 │ implemented by
-        │         ┌───────┴──────┐
-        └────────►│  WeeveSync   │  ◄─ wired only in the app target
-                  │ FileStore,   │
-                  │ CloudKit sync│
-                  └──────────────┘
+│ WeeveKMPBridge│ │  WeeveCore   │ │ WeeveDesignSystem  │
+│ actors + DTO │  │ models/store │ │ tokens, components │
+│ mapping      │  └───────▲──────┘ └────────────────────┘
+└───────┬──────┘          │ implemented by
+        │          ┌───────┴──────┐
+┌───────▼──────┐   │  WeeveSync   │  ◄─ wired only in the app target
+│ WeeveShared  │   │ FileStore,   │
+│ static KMP   │   │ CloudKit sync│
+│ business/HTTP│   └──────────────┘
+└──────────────┘
 ```
 
 Dependencies point downward only. Features never import `WeeveSync` — they
@@ -32,9 +32,9 @@ app-level concern that can be swapped or disabled without touching features.
 
 ## Why this shape
 
-- **Fast agentic verification.** Every layer is an SPM package that builds
-  and tests on the Mac host (`swift test`, seconds) — no simulator, no
-  xcodebuild. This is the core enabler for agent-driven development.
+- **Fast agentic verification.** Swift layers are local SPM packages and the
+  shared layer has host Kotlin/Native tests. `Scripts/test-all.sh` builds the
+  XCFramework first, then runs Kotlin, Android compile, and Swift suites.
 - **macOS reuse.** `WeeveCore`, `WeeveSync`, and `WeeveAI` are multiplatform
   (iOS 18 / macOS 15) and UIKit-free. The macOS app adopts them by adding
   package dependencies; only the feature UI differs. When the macOS
@@ -54,8 +54,9 @@ Each feature target contains:
   route values.
 - `@MainActor @Observable` view models taking protocol dependencies in
   `init`. No singletons, no service locators.
-- Pure logic extracted into plain structs (`TranscriptAssembler`) so the
-  interesting behavior is testable without async machinery.
+- Shared pure logic lives in Kotlin (`SharedTranscriptAssembler` and summary
+  mutation policy); `KMPTranscriptAssembler` gives Swift a main-actor-owned
+  native-value adapter.
 
 ## Recording → transcript flow
 
@@ -68,8 +69,8 @@ Each feature target contains:
      (AVAudioEngine + SFSpeechRecognizer); requires Siri or Dictation to be
      enabled for its on-device engine.
    - Simulator/tests/previews: `MockLiveTranscriber` (scripted).
-2. `TranscriptAssembler` folds partial updates into `volatileText` and final
-   updates into `TranscriptSegment`s.
+2. `KMPTranscriptAssembler` sends portable updates to the synchronous shared
+   assembler, maps drafts to native segments, and preserves Swift UUIDs.
 3. `stopRecording()` builds a `Transcript` (`source: .current`) and saves it
    to the `TranscriptStore`.
 4. The store broadcasts a change; `CloudKitTranscriptSync` diffs and queues
@@ -78,16 +79,34 @@ Each feature target contains:
 
 ## AI providers
 
-- `Summarizer` is the seam. `AnthropicSummarizer` (Messages API,
-  `claude-sonnet-5` by default) is used when `ANTHROPIC_API_KEY` is present
-  in the environment; `MockSummarizer` otherwise, so the app always runs.
-- Prompts are versioned `.md` resources rendered by `PromptTemplate`, which
-  throws on unresolved placeholders — a renamed variable fails in tests, not
-  in production.
+- `Summarizer` is the native seam. `KMPAnthropicSummarizer` is a Swift actor
+  that owns only native Sendable values and an opaque string handle. Kotlin
+  owns the handle-keyed Ktor client registry and exposes top-level SKIE
+  `async throws` functions with bidirectional cancellation.
+- The Anthropic prompt is the versioned KMP `.md` resource. Gradle generates
+  its escaped Kotlin constant, and tests fail on unresolved placeholders.
+- Expected failures return stable `SharedErrorDTO` values. Only cancellation
+  crosses exceptionally and is mapped by SKIE to `CancellationError`.
+- `ANTHROPIC_API_KEY` selects the KMP client; `MockSummarizer` remains the
+  no-key development and preview implementation.
 - Summaries are persisted on the `Transcript` and sync like any other field:
   generated once, visible on all devices.
 - Production key storage belongs in the Keychain; the environment variable
   is a development convenience only.
+
+## Apple interop boundary
+
+- Build with `./Scripts/build-kmp.sh release` before resolving
+  `Packages/WeeveKMP` on a fresh checkout. The generated XCFramework is local
+  and ignored by Git.
+- Async Kotlin entry points stay top-level. Swift 6 correctly rejects async
+  instance calls on persistent non-Sendable Kotlin receivers.
+- Every Swift source importing `WeeveShared` also imports Foundation. No
+  `@unchecked Sendable`, `@preconcurrency import WeeveShared`, detached task,
+  semaphore, Combine adapter, or extra Apple package is used.
+- The framework payload is static. Xcode may copy a codeless framework stub
+  into the app bundle for binary-target packaging; the app has no dynamic
+  `WeeveShared` load command and the stub exports no symbols.
 
 ## Known simplifications (prototype)
 

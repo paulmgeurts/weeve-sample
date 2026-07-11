@@ -1,6 +1,7 @@
 @preconcurrency import AVFoundation
 import Foundation
 import Speech
+import Synchronization
 import WeeveCore
 
 /// On-device live transcription via the OS 26 `SpeechAnalyzer` +
@@ -156,14 +157,18 @@ public actor SpeechAnalyzerLiveTranscriber: LiveTranscriber {
         let capacity = AVAudioFrameCount((Double(buffer.frameLength) * ratio).rounded(.up)) + 16
         guard let converted = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return nil }
 
-        var consumed = false
+        let consumed = Mutex(false)
         var conversionError: NSError?
         converter.convert(to: converted, error: &conversionError) { _, outStatus in
-            if consumed {
+            let hasData = consumed.withLock { value in
+                guard !value else { return false }
+                value = true
+                return true
+            }
+            if !hasData {
                 outStatus.pointee = .noDataNow
                 return nil
             }
-            consumed = true
             outStatus.pointee = .haveData
             return buffer
         }

@@ -4,7 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-PACKAGES=(WeeveCore WeeveSync WeeveAI WeeveFeatures)
+echo "=== Kotlin/Android/XCFramework/Swift interop ==="
+./Scripts/test-kmp.sh
+
+PACKAGES=(WeeveCore WeeveSync WeeveAI WeeveKMPBridge WeeveFeatures)
 
 for package in "${PACKAGES[@]}"; do
   echo "=== swift test: $package ==="

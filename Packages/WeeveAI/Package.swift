@@ -16,8 +16,7 @@ let package = Package(
     targets: [
         .target(
             name: "WeeveAI",
-            dependencies: ["WeeveCore"],
-            resources: [.process("Prompts")]),
+            dependencies: ["WeeveCore"]),
         .testTarget(
             name: "WeeveAITests",
             dependencies: ["WeeveAI"])

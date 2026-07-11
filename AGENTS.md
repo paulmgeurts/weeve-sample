@@ -8,7 +8,13 @@ packages; only the shell differs (TabView on iOS, sidebar on macOS).
 ## Fast verification loop (use this, not full app builds)
 
 Almost all code lives in local SPM packages that build and test on the Mac
-host in seconds. Run the tests for the package you touched:
+host in seconds. Build KMP once before resolving packages that depend on it:
+
+```bash
+./Scripts/build-kmp.sh release
+```
+
+Then run the tests for the package you touched:
 
 ```bash
 cd Packages/<PackageName> && swift test
@@ -40,9 +46,12 @@ into each. If provisioning errors appear on a fresh machine, add
 |---|---|---|
 | `Packages/WeeveCore` | Domain models (`Transcript`, `TranscriptSegment`), `TranscriptStore` protocol, `InMemoryTranscriptStore`, `Log` categories, fixtures | nothing |
 | `Packages/WeeveSync` | `FileTranscriptStore`, `RecordMapping` (CKRecord ↔ Transcript), `CloudKitTranscriptSync` (CKSyncEngine) | WeeveCore |
-| `Packages/WeeveAI` | `Summarizer` + `AnthropicSummarizer`, `LiveTranscriber` + Speech/Mock implementations, `PromptTemplate`, prompt resources | WeeveCore |
+| `KMP/shared` | Transcript assembly, summary mutation rules, Anthropic prompt/Ktor networking, exported DTO/facade | coroutines, serialization, Ktor, SKIE |
+| `Packages/WeeveKMP` | Local binary target for generated `WeeveShared.xcframework` | KMP artifact |
+| `Packages/WeeveKMPBridge` | Swift actors, main-actor assembler, native DTO/error mapping | WeeveKMP, WeeveAI, WeeveCore |
+| `Packages/WeeveAI` | Native `Summarizer` seam and Speech/Mock transcription implementations | WeeveCore |
 | `Packages/WeeveDesignSystem` | Color/typography/spacing tokens, `Badge`, `RecordButton` — **no domain types, no Weeve dependencies** | nothing |
-| `Packages/WeeveFeatures` | `CaptureFeature` and `TranscriptsFeature` targets (views + view models + routers) | Core, AI, DesignSystem |
+| `Packages/WeeveFeatures` | `CaptureFeature` and `TranscriptsFeature` targets (views + view models + routers) | Core, AI, KMPBridge, DesignSystem |
 | `Apps/Shared` | Composition root compiled into both apps: `AppDependencies`, `RootView`, `@main` | all packages |
 | `Apps/iOS`, `Apps/macOS` | Only generated Info.plist/entitlements (declared in `project.yml`) | — |
 
@@ -54,6 +63,9 @@ Hard rules:
   (iOS + macOS, no UIKit outside `#if canImport(UIKit)`) — they are destined
   to be shared with the macOS app.
 - New code in packages, not in `Apps/`. The app targets only wire things.
+- Async Apple-facing KMP APIs are top-level suspend functions. Swift actors
+  store only native Sendable values and opaque string handles; never store an
+  async Kotlin client object in Swift.
 - Code in `Apps/Shared` must compile on both platforms — platform
   differences live behind `#if os(...)` in the shell, never in features.
 
@@ -69,8 +81,8 @@ Hard rules:
 - Store observation: view models expose `func startObserving() async` that
   runs a `for await` loop; views call it from `.task` so cancellation is
   structured. Do not store unstructured observation `Task`s in view models.
-- AI prompts live as `.md` resources in `Packages/WeeveAI/Sources/WeeveAI/Prompts/`,
-  rendered through `PromptTemplate`. Never inline prompt strings in Swift.
+- AI prompts live as `.md` resources under `KMP/shared/src/commonMain/resources/`.
+  Never inline prompt strings in Swift or Kotlin source.
 - API keys come from the environment (dev) or Keychain (prod); never
   hardcode or write them to UserDefaults.
 - Logging goes through the shared `Log` categories in WeeveCore. Do not
@@ -90,7 +102,7 @@ Hard rules:
   `finishesAfterScript` and `CaptureViewModel.transcriptionTask`).
 - Add or update tests for the code you change, even if nobody asked.
   Never weaken an assertion just to make a test pass.
-- Extract logic that needs testing into pure types (see `TranscriptAssembler`)
+- Extract logic that needs testing into pure types (see `SharedTranscriptAssembler`)
   instead of testing through async view-model machinery.
 
 ## Project file
