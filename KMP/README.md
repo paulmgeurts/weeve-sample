@@ -17,4 +17,11 @@ Swift package on a fresh checkout.
 Swift-facing suspend entry points are top-level Kotlin functions. This lets
 Swift 6 call SKIE's native async wrappers without treating a persistent
 Kotlin object as `Sendable`. Long-lived implementation state remains behind
-the Kotlin facade, and Swift actor adapters serialize lifecycle access.
+the handle-keyed Kotlin facade, and Swift actor adapters serialize lifecycle
+access. Expected failures are typed outcome values; coroutine cancellation is
+the only exception exported to Swift.
+
+The canonical Anthropic prompt is
+`shared/src/commonMain/resources/prompts/summarize-transcript.md`. A Gradle
+task generates an escaped Kotlin source constant from that resource so the
+same reviewed file works on Android and every Apple target.

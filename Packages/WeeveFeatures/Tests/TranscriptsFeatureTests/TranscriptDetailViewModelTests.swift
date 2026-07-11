@@ -42,7 +42,7 @@ struct TranscriptDetailViewModelTests {
     @Test func failingSummarizerSurfacesErrorAndKeepsTranscript() async throws {
         struct FailingSummarizer: Summarizer {
             func summarize(_ transcript: Transcript) async throws -> TranscriptSummary {
-                throw SummarizationError.requestFailed(statusCode: 500)
+                throw TestError.failed
             }
         }
 
@@ -81,6 +81,10 @@ struct TranscriptDetailViewModelTests {
         #expect(viewModel.transcript == transcript)
         #expect(try await store.transcript(id: transcript.id) == transcript)
     }
+}
+
+private enum TestError: Error {
+    case failed
 }
 
 private struct CancellationSummarizer: Summarizer {
