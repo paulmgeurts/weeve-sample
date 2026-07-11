@@ -13,6 +13,8 @@ fi
 
 rg -q 'public func runInteropProbeUntilCancelled\(\) async throws' "$INTERFACE"
 rg -q 'public func echoInteropRequest\(request: WeeveShared.InteropRequestDTO\) async throws -> WeeveShared.InteropOutcomeDTO' "$INTERFACE"
+rg -q 'public func summarizeTranscript\(handle: Swift.String, configuration: WeeveShared.SummaryConfigurationDTO, request: WeeveShared.SummaryRequestDTO\) async throws -> WeeveShared.SummaryOutcomeDTO' "$INTERFACE"
+rg -q 'public func closeSummaryClient\(handle: Swift.String\) async throws' "$INTERFACE"
 
 if rg -q 'Kotlinx_coroutines_coreFlow' "$GENERATED_APP_SWIFT"; then
   echo "Application API unexpectedly exports a raw Kotlin Flow." >&2

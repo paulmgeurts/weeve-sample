@@ -36,9 +36,10 @@ and return findings without editing the working tree.
 - Export suspend entry points as top-level Kotlin functions. SKIE generates
   instance async wrappers as concurrent Swift calls, and Swift 6 correctly
   rejects sending an actor-owned, non-`Sendable` Kotlin receiver into them.
-  A Kotlin-owned internal facade holds the Ktor client; top-level configure,
-  summarize, and close functions provide the Swift boundary without unsafe
-  Sendable declarations.
+  A handle-keyed, mutex-protected Kotlin registry holds Ktor clients;
+  top-level summarize and close functions provide the Swift boundary without
+  unsafe Sendable declarations. Swift actors retain only native string
+  handles and native configuration values.
 - No `@unchecked Sendable`, `@preconcurrency import WeeveShared`,
   `nonisolated(unsafe)`, `Task.detached`, semaphores, or Combine.
 
@@ -62,11 +63,13 @@ event values, because custom exceptions escaping a Flow can terminate the
 Swift process. SwiftUI `.task` remains the owner of observation lifetimes.
 
 The Ktor client is long-lived inside a Kotlin-owned facade, has 15-second
-connect and 60-second request/socket timeouts, performs no automatic POST
-retries, and is closed by an exported synchronous top-level function for
-tests and configuration changes. The Swift actor serializes access to this
-lifecycle. It never logs API keys, prompts, transcript text, response bodies,
-or raw provider errors.
+connect and 60-second request/socket timeouts, and performs no automatic POST
+retries. Closing the registry entry is an idempotent suspend operation so its
+mutex acquisition and non-cancellable cleanup never block a Swift executor;
+the underlying Ktor `close()` remains synchronous. The Swift actor marks its
+native handle closed before awaiting cleanup so reentrancy cannot recreate it.
+It never logs API keys, prompts, transcript text, response bodies, or raw
+provider errors.
 
 The Swift package graph is `WeeveKMPBridge -> WeeveShared binary + WeeveAI +
 WeeveCore`; `CaptureFeature` and the app composition root depend on the bridge.
