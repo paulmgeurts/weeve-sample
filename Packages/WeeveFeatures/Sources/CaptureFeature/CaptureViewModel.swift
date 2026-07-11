@@ -6,6 +6,7 @@ import WeeveKMPBridge
 
 public enum CaptureState: Equatable {
     case idle
+    case starting
     case recording(startedAt: Date)
     case saving
 }
@@ -37,10 +38,14 @@ public final class CaptureViewModel {
         return false
     }
 
+    public var isStarting: Bool { state == .starting }
+
     public func toggleRecording() async {
         switch state {
         case .idle:
             startRecording()
+        case .starting:
+            await cancelStartingRecording()
         case .recording:
             await stopRecording()
         case .saving:
@@ -53,15 +58,23 @@ public final class CaptureViewModel {
         errorMessage = nil
         lastSavedTranscript = nil
         assembler = KMPTranscriptAssembler()
+        state = .starting
 
         transcriptionTask = Task {
             do {
                 let updates = try await transcriber.startTranscribing()
+                try Task.checkCancellation()
+                guard state == .starting else { throw CancellationError() }
                 state = .recording(startedAt: .now)
                 for try await update in updates {
                     assembler.apply(update)
                 }
+            } catch is CancellationError {
+                if state == .starting {
+                    state = .idle
+                }
             } catch {
+                guard state != .saving else { return }
                 Log.capture.error("Transcription failed: \(error)")
                 errorMessage = Self.userMessage(for: error)
                 state = .idle
@@ -98,9 +111,23 @@ public final class CaptureViewModel {
         state = .idle
     }
 
+    private func cancelStartingRecording() async {
+        guard state == .starting else { return }
+        state = .saving
+
+        let task = transcriptionTask
+        task?.cancel()
+        await transcriber.stopTranscribing()
+        await task?.value
+        transcriptionTask = nil
+        state = .idle
+    }
+
     /// Internal for tests.
     static func userMessage(for error: any Error) -> String {
         switch error as? TranscriptionError {
+        case .alreadyTranscribing:
+            "A recording is already starting or in progress."
         case .microphonePermissionDenied:
             "Microphone access is denied. Allow it in Settings to record."
         case .speechPermissionDenied:

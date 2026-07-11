@@ -29,6 +29,7 @@ public protocol LiveTranscriber: Sendable {
 }
 
 public enum TranscriptionError: Error, Equatable {
+    case alreadyTranscribing
     case recognizerUnavailable
     case speechPermissionDenied
     case microphonePermissionDenied

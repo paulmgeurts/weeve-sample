@@ -21,10 +21,14 @@ public struct CaptureView: View {
             }
 
             VStack(spacing: WeeveSpacing.small) {
+                if viewModel.isStarting {
+                    ProgressView("Starting transcription…")
+                        .controlSize(.small)
+                }
                 if case .recording(let startedAt) = viewModel.state {
                     ElapsedTimeText(since: startedAt)
                 }
-                RecordButton(isRecording: viewModel.isRecording) {
+                RecordButton(isRecording: viewModel.isRecording || viewModel.isStarting) {
                     Task { await viewModel.toggleRecording() }
                 }
             }
