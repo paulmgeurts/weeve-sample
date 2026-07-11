@@ -5,6 +5,7 @@ import WeeveDesignSystem
 
 public struct TranscriptDetailView: View {
     @State private var viewModel: TranscriptDetailViewModel
+    @State private var summaryRequestID = 0
 
     public init(transcriptID: Transcript.ID, store: any TranscriptStore, summarizer: any Summarizer) {
         _viewModel = State(initialValue: TranscriptDetailViewModel(
@@ -23,6 +24,10 @@ public struct TranscriptDetailView: View {
             }
         }
         .task { await viewModel.load() }
+        .task(id: summaryRequestID) {
+            guard summaryRequestID > 0 else { return }
+            await viewModel.summarize()
+        }
     }
 
     private func loadedContent(for transcript: Transcript) -> some View {
@@ -73,7 +78,7 @@ public struct TranscriptDetailView: View {
                 ProgressView("Summarizing…")
             } else {
                 Button("Summarize with AI", systemImage: "sparkles") {
-                    Task { await viewModel.summarize() }
+                    summaryRequestID += 1
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(WeeveColor.accent)

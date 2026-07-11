@@ -33,6 +33,8 @@ packages:
     path: Packages/WeeveDesignSystem
   WeeveFeatures:
     path: Packages/WeeveFeatures
+  WeeveKMPBridge:
+    path: Packages/WeeveKMPBridge
 
 targetTemplates:
   WeeveApp:
@@ -50,6 +52,7 @@ targetTemplates:
         products:
           - CaptureFeature
           - TranscriptsFeature
+      - package: WeeveKMPBridge
 
 targets:
   Weeve:
@@ -107,6 +110,8 @@ schemes:
         # Set a real key locally to exercise AnthropicSummarizer; without it
         # the app uses MockSummarizer.
         ANTHROPIC_API_KEY: ""
+        # Emergency rollback while the KMP summarizer soaks.
+        WEEVE_USE_LEGACY_SUMMARIZER: "0"
   WeeveMac:
     build:
       targets:
@@ -115,3 +120,4 @@ schemes:
       config: Debug
       environmentVariables:
         ANTHROPIC_API_KEY: ""
+        WEEVE_USE_LEGACY_SUMMARIZER: "0"
