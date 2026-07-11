@@ -9,6 +9,8 @@ public struct TranscriptListView: View {
     @State private var viewModel: TranscriptListViewModel
     @State private var router = TranscriptsRouter()
     @State private var isRefreshing = false
+    @State private var isConfirmingAccountChange = false
+    @State private var isRebindingAccount = false
 
     private let store: any TranscriptStore
     private let summarizer: any Summarizer
@@ -16,6 +18,9 @@ public struct TranscriptListView: View {
     /// pull-to-refresh — the app wires `CloudKitTranscriptSync.syncNow()`
     /// here without the feature knowing sync exists.
     private let onRefresh: (@Sendable () async -> Void)?
+    /// Explicit account migration hook. The feature owns confirmation UI;
+    /// the app remains responsible for the CloudKit operation.
+    private let onUseCurrentICloudAccount: (@Sendable () async -> Void)?
     /// Live sync activity, driven by the app's sync engine.
     private let syncStatus: SyncStatus?
 
@@ -23,11 +28,13 @@ public struct TranscriptListView: View {
         store: any TranscriptStore,
         summarizer: any Summarizer,
         onRefresh: (@Sendable () async -> Void)? = nil,
+        onUseCurrentICloudAccount: (@Sendable () async -> Void)? = nil,
         syncStatus: SyncStatus? = nil
     ) {
         self.store = store
         self.summarizer = summarizer
         self.onRefresh = onRefresh
+        self.onUseCurrentICloudAccount = onUseCurrentICloudAccount
         self.syncStatus = syncStatus
         _viewModel = State(initialValue: TranscriptListViewModel(store: store))
     }
@@ -53,6 +60,18 @@ public struct TranscriptListView: View {
         }
         .environment(router)
         .task { await viewModel.startObserving() }
+        .confirmationDialog(
+            "Use the current iCloud account?",
+            isPresented: $isConfirmingAccountChange,
+            titleVisibility: .visible
+        ) {
+            Button("Use Current iCloud Account", role: .destructive) {
+                Task { await rebindAccount() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your local library and this iCloud account's library will be merged using the newest transcript version. Changes can affect both sides and cannot be undone automatically.")
+        }
     }
 
     @ViewBuilder
@@ -93,7 +112,30 @@ public struct TranscriptListView: View {
     private var syncStatusBar: some View {
         if let syncStatus {
             HStack(spacing: WeeveSpacing.small) {
-                if syncStatus.isSyncing {
+                if isRebindingAccount {
+                    ProgressView()
+                        .controlSize(.mini)
+                    Text("Changing iCloud account…")
+                } else if syncStatus.isLocalOnly {
+                    Image(systemName: "icloud.slash")
+                        .accessibilityHidden(true)
+                    Text("Local only: sign in to iCloud to sync")
+                } else if let blockReason = syncStatus.blockReason {
+                    Image(systemName: "exclamationmark.icloud")
+                        .accessibilityHidden(true)
+                    switch blockReason {
+                    case .iCloudAccountChanged:
+                        Text("Sync paused: confirm iCloud account")
+                        if onUseCurrentICloudAccount != nil {
+                            Button("Use This Account") {
+                                isConfirmingAccountChange = true
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                    case .cloudKitUnavailable:
+                        Text("Sync paused: CloudKit unavailable")
+                    }
+                } else if syncStatus.isSyncing {
                     ProgressView()
                         .controlSize(.mini)
                     Text("Syncing…")
@@ -130,6 +172,13 @@ public struct TranscriptListView: View {
         isRefreshing = true
         defer { isRefreshing = false }
         await onRefresh?()
+        await viewModel.reload()
+    }
+
+    private func rebindAccount() async {
+        isRebindingAccount = true
+        defer { isRebindingAccount = false }
+        await onUseCurrentICloudAccount?()
         await viewModel.reload()
     }
 }

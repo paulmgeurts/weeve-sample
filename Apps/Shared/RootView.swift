@@ -36,6 +36,9 @@ struct RootView: View {
                     store: dependencies.store,
                     summarizer: dependencies.summarizer,
                     onRefresh: { [dependencies] in await dependencies.syncNow() },
+                    onUseCurrentICloudAccount: { [dependencies] in
+                        await dependencies.useCurrentICloudAccount()
+                    },
                     syncStatus: dependencies.syncStatus
                 )
             }
@@ -58,6 +61,9 @@ struct RootView: View {
                     store: dependencies.store,
                     summarizer: dependencies.summarizer,
                     onRefresh: { [dependencies] in await dependencies.syncNow() },
+                    onUseCurrentICloudAccount: { [dependencies] in
+                        await dependencies.useCurrentICloudAccount()
+                    },
                     syncStatus: dependencies.syncStatus
                 )
             }

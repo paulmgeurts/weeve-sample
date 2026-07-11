@@ -1,4 +1,3 @@
-import CloudKit
 import Foundation
 import Observation
 import WeeveAI
@@ -21,7 +20,9 @@ final class AppDependencies {
     /// Live sync activity for the UI; the sync engine drives it.
     let syncStatus = SyncStatus()
 
-    private var sync: CloudKitTranscriptSync?
+    /// Constructed once, before any async work, so every lifecycle entry
+    /// point reaches the same actor even when MainActor calls interleave.
+    private let sync: CloudKitTranscriptSync?
 
     init() {
         do {
@@ -52,6 +53,8 @@ final class AppDependencies {
             summarizer = MockSummarizer()
         }
 
+        sync = Self.makeSync(store: store, status: syncStatus)
+
         // Start sync independent of scene lifecycle: an app launched in the
         // background (device locked, push wake) must still sync.
         Task { await startSyncIfAvailable() }
@@ -60,28 +63,8 @@ final class AppDependencies {
     /// Sync is additive: the app is fully functional offline; CloudKit layers
     /// on top when an iCloud account is present.
     func startSyncIfAvailable() async {
-        guard sync == nil else { return }
         do {
-            let container = CKContainer(identifier: Self.cloudKitContainerIdentifier)
-            guard try await container.accountStatus() == .available else {
-                Log.sync.info("No iCloud account; running local-only")
-                return
-            }
-            let stateDirectory = try FileManager.default.url(
-                for: .applicationSupportDirectory,
-                in: .userDomainMask,
-                appropriateFor: nil,
-                create: true
-            ).appendingPathComponent("Weeve/SyncState", isDirectory: true)
-
-            let sync = CloudKitTranscriptSync(
-                store: store,
-                containerIdentifier: Self.cloudKitContainerIdentifier,
-                stateDirectory: stateDirectory,
-                status: syncStatus
-            )
-            try await sync.start()
-            self.sync = sync
+            try await sync?.start()
         } catch {
             Log.sync.error("CloudKit sync unavailable: \(error)")
         }
@@ -91,11 +74,6 @@ final class AppDependencies {
     /// Pushes are best-effort, so users need a deterministic way to pull
     /// the latest changes.
     func syncNow() async {
-        // Self-healing: if sync could not start earlier (e.g. no iCloud
-        // account at launch), retry before syncing.
-        if sync == nil {
-            await startSyncIfAvailable()
-        }
         do {
             try await sync?.syncNow()
         } catch {
@@ -109,6 +87,39 @@ final class AppDependencies {
             try await sync?.flushPendingChanges()
         } catch {
             Log.sync.error("Background flush failed: \(error)")
+        }
+    }
+
+    func useCurrentICloudAccount() async {
+        do {
+            try await sync?.rebindToCurrentAccount()
+        } catch {
+            Log.sync.error("Could not rebind CloudKit sync: \(error)")
+            syncStatus.block(.cloudKitUnavailable)
+        }
+    }
+
+    private static func makeSync(
+        store: any TranscriptStore,
+        status: SyncStatus
+    ) -> CloudKitTranscriptSync? {
+        do {
+            let stateDirectory = try FileManager.default.url(
+                for: .applicationSupportDirectory,
+                in: .userDomainMask,
+                appropriateFor: nil,
+                create: true
+            ).appendingPathComponent("Weeve/SyncState", isDirectory: true)
+            return CloudKitTranscriptSync(
+                store: store,
+                containerIdentifier: cloudKitContainerIdentifier,
+                stateDirectory: stateDirectory,
+                status: status
+            )
+        } catch {
+            Log.sync.error("CloudKit state directory unavailable: \(error)")
+            status.block(.cloudKitUnavailable)
+            return nil
         }
     }
 }

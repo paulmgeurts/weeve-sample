@@ -49,6 +49,9 @@ will lose conflicts and may never upload.
 
 Stored under `Application Support/Weeve/SyncState/`:
 
+- `account-binding.json` — a SHA-256 digest of the iCloud user record ID that
+  owns the local workspace. A different account blocks sync before records
+  are queued; the raw account identifier is never persisted.
 - `sync-engine-state.json` — `CKSyncEngine.State.Serialization`, persisted on
   every `.stateUpdate` event. Losing it means a full re-fetch (safe, slower).
 - `system-fields.json` — archived CKRecord system fields per transcript, so
@@ -95,4 +98,15 @@ Stored under `Application Support/Weeve/SyncState/`:
   `.willFetchChanges`/`.didFetchChanges`/`.willSendChanges`/`.didSendChanges`
   events.
 - Zone deletion (user resets iCloud data) is handled by recreating the zone;
-  local data is kept and re-uploaded.
+  stale change tags are cleared and every local record is re-uploaded.
+- One `CloudKitTranscriptSync` actor is constructed synchronously by the
+  composition root. Launch, foreground, and manual-refresh entry points all
+  call its idempotent `start()`, so actor reentrancy cannot create competing
+  engines.
+- Signing out keeps the local library and pauses CloudKit. Switching to a
+  different account blocks sync until the user explicitly confirms using
+  that account; confirmation clears only CloudKit metadata, never local
+  transcripts, before rebinding and uploading.
+- Upgrades fail closed: if no binding exists but transcripts or legacy sync
+  metadata already exist, the same confirmation is required before the first
+  account is bound. An empty new workspace binds automatically.

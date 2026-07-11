@@ -61,7 +61,6 @@ struct WeeveApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(dependencies: dependencies)
-                .task { await dependencies.startSyncIfAvailable() }
         }
         .onChange(of: scenePhase) { _, newPhase in
             switch newPhase {
