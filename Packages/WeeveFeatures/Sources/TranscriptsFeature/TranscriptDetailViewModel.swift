@@ -37,10 +37,14 @@ public final class TranscriptDetailViewModel {
         defer { isSummarizing = false }
 
         do {
-            current.summary = try await summarizer.summarize(current)
-            current.modifiedAt = .now
+            let update = try await summarizer.summarizeMutation(current)
+            try Task.checkCancellation()
+            current = update.applying(to: current)
             try await store.save(current)
+            try Task.checkCancellation()
             transcript = current
+            errorMessage = nil
+        } catch is CancellationError {
             errorMessage = nil
         } catch {
             Log.ai.error("Summarization failed: \(error)")

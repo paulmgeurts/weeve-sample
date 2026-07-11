@@ -60,4 +60,44 @@ struct TranscriptDetailViewModelTests {
         #expect(viewModel.errorMessage != nil)
         #expect(try await store.transcript(id: transcript.id) == transcript)
     }
+
+    @Test func cancellationDoesNotPersistOrSurfaceAnError() async throws {
+        let summarizer = CancellationSummarizer()
+        let transcript = Transcript.fixture()
+        let store = InMemoryTranscriptStore(transcripts: [transcript])
+        let viewModel = TranscriptDetailViewModel(
+            transcriptID: transcript.id,
+            store: store,
+            summarizer: summarizer)
+        await viewModel.load()
+        var started = summarizer.started.makeAsyncIterator()
+        let operation = Task { await viewModel.summarize() }
+        await started.next()
+
+        operation.cancel()
+        await operation.value
+
+        #expect(viewModel.errorMessage == nil)
+        #expect(viewModel.transcript == transcript)
+        #expect(try await store.transcript(id: transcript.id) == transcript)
+    }
+}
+
+private struct CancellationSummarizer: Summarizer {
+    let started: AsyncStream<Void>
+    private let startedContinuation: AsyncStream<Void>.Continuation
+    private let wait: AsyncStream<Void>
+    private let waitContinuation: AsyncStream<Void>.Continuation
+
+    init() {
+        (started, startedContinuation) = AsyncStream.makeStream()
+        (wait, waitContinuation) = AsyncStream.makeStream()
+    }
+
+    func summarize(_ transcript: Transcript) async throws -> TranscriptSummary {
+        startedContinuation.yield()
+        for await _ in wait {}
+        try Task.checkCancellation()
+        throw CancellationError()
+    }
 }

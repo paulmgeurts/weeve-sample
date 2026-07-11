@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import WeeveAI
 import WeeveCore
+import WeeveKMPBridge
 
 public enum CaptureState: Equatable {
     case idle
@@ -20,7 +21,7 @@ public final class CaptureViewModel {
     public var liveSegments: [TranscriptSegment] { assembler.segments }
     public var volatileText: String { assembler.volatileText }
 
-    private var assembler = TranscriptAssembler()
+    private var assembler = KMPTranscriptAssembler()
     private let transcriber: any LiveTranscriber
     private let store: any TranscriptStore
     /// Internal for deterministic test synchronization.
@@ -51,7 +52,7 @@ public final class CaptureViewModel {
         guard state == .idle else { return }
         errorMessage = nil
         lastSavedTranscript = nil
-        assembler = TranscriptAssembler()
+        assembler = KMPTranscriptAssembler()
 
         transcriptionTask = Task {
             do {

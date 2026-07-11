@@ -3,6 +3,7 @@ import Foundation
 import Observation
 import WeeveAI
 import WeeveCore
+import WeeveKMPBridge
 import WeeveSync
 
 /// Composition root: the only place where concrete implementations are
@@ -46,7 +47,11 @@ final class AppDependencies {
         // Development key via scheme environment variable; production should
         // load from Keychain (see docs/ARCHITECTURE.md).
         if let apiKey = ProcessInfo.processInfo.environment["ANTHROPIC_API_KEY"], !apiKey.isEmpty {
-            summarizer = AnthropicSummarizer(apiKey: apiKey)
+            if ProcessInfo.processInfo.environment["WEEVE_USE_LEGACY_SUMMARIZER"] == "1" {
+                summarizer = AnthropicSummarizer(apiKey: apiKey)
+            } else {
+                summarizer = KMPAnthropicSummarizer(apiKey: apiKey)
+            }
         } else {
             summarizer = MockSummarizer()
         }

@@ -17,12 +17,13 @@ let package = Package(
     dependencies: [
         .package(path: "../WeeveCore"),
         .package(path: "../WeeveAI"),
-        .package(path: "../WeeveDesignSystem")
+        .package(path: "../WeeveDesignSystem"),
+        .package(path: "../WeeveKMPBridge")
     ],
     targets: [
         .target(
             name: "CaptureFeature",
-            dependencies: ["WeeveCore", "WeeveAI", "WeeveDesignSystem"]),
+            dependencies: ["WeeveCore", "WeeveAI", "WeeveDesignSystem", "WeeveKMPBridge"]),
         .testTarget(
             name: "CaptureFeatureTests",
             dependencies: ["CaptureFeature"]),
