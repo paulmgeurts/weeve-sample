@@ -1,5 +1,11 @@
 package app.weeve.shared
 
+import app.weeve.shared.domain.summary.MillisecondsClock
+import app.weeve.shared.domain.summary.SummaryClient
+import app.weeve.shared.domain.summary.SummaryClientFactory
+import app.weeve.shared.domain.summary.SummaryClientRegistry
+import app.weeve.shared.domain.summary.SummaryFailure
+import app.weeve.shared.domain.summary.SummaryMutationPolicy
 import io.ktor.client.engine.mock.MockEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred

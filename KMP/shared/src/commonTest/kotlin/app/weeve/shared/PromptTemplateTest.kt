@@ -1,5 +1,6 @@
 package app.weeve.shared
 
+import app.weeve.shared.domain.summary.SummaryFailure
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

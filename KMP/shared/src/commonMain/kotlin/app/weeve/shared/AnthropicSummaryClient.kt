@@ -1,5 +1,10 @@
 package app.weeve.shared
 
+import app.weeve.shared.domain.summary.MillisecondsClock
+import app.weeve.shared.domain.summary.SummaryClient
+import app.weeve.shared.domain.summary.SummaryFailure
+import app.weeve.shared.domain.summary.SummaryMutationPolicy
+import app.weeve.shared.domain.summary.SystemMillisecondsClock
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
@@ -18,15 +23,6 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-
-internal interface SummaryClient {
-    suspend fun summarize(request: SummaryRequestDTO): SummaryMutationDTO
-    suspend fun close()
-}
-
-internal fun interface SummaryClientFactory {
-    fun create(configuration: SummaryConfigurationDTO): SummaryClient
-}
 
 internal class AnthropicSummaryClient(
     private val configuration: SummaryConfigurationDTO,

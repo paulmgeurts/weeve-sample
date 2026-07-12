@@ -1,5 +1,7 @@
 package app.weeve.shared
 
+import app.weeve.shared.domain.summary.SummaryFailure
+
 internal class PromptTemplate(private val raw: String) {
     fun render(values: Map<String, String>): String {
         var rendered = raw

@@ -1,5 +1,7 @@
 package app.weeve.shared
 
+import app.weeve.shared.domain.summary.MillisecondsClock
+import app.weeve.shared.domain.summary.SummaryMutationPolicy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

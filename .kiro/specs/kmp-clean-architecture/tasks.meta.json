@@ -1,0 +1,122 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Create sub-package directory structure and move domain files": [
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843607319
+      },
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843621301
+      }
+    ],
+    "2. Move data files and update package declarations": [
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843607513
+      }
+    ],
+    "3. Update imports across the module after the moves": [
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843607609
+      }
+    ],
+    "4. Confirm `SummaryFacade` and public DTOs stay at root": [
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843607757
+      }
+    ],
+    "5. Update test file package declarations to mirror production layout": [
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843607795
+      }
+    ],
+    "6. Verify module compilation": [
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843607844
+      }
+    ],
+    "7.1 Run `SummaryMutationPolicyTest` and confirm all test cases pass without modification": [
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843607895
+      }
+    ],
+    "7.3 Run `SummaryClientRegistryTest` and confirm all test cases pass without modification": [
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843607938
+      }
+    ],
+    "7.6 Run `AnthropicSummaryClientTest` and confirm all test cases pass without modification": [
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843607977
+      }
+    ],
+    "7.7 Run `PromptTemplateTest` and confirm all test cases pass without modification": [
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843608044
+      }
+    ],
+    "7.9 Run `SharedTranscriptAssemblerTest` and confirm all test cases pass without modification": [
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843608078
+      }
+    ],
+    "8. Checkpoint — all tests green, no compilation errors": [
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843608113
+      }
+    ],
+    "9.1 Add or update unit tests covering each `SummaryFailure` subtype mapping in `SummaryFacade`": [
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843608148
+      }
+    ],
+    "10. Verify DTO safety constraints": [
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843608188
+      }
+    ],
+    "11. Rebuild xcframework and verify Swift interop is unchanged": [
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843608232
+      }
+    ],
+    "12. Final checkpoint — module, tests, and xcframework all pass": [
+      {
+        "executionId": "50b81f0a-6df8-4ed1-a035-cc2d38b80413",
+        "chatSessionId": "sess_e463cc73-b478-4301-a549-7f6604137ea5",
+        "timestamp": 1783843608257
+      }
+    ]
+  }
+}
