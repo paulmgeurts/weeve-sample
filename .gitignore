@@ -9,6 +9,8 @@ Weeve.xcodeproj/
 KMP/.gradle/
 KMP/.kotlin/
 KMP/**/build/
+KMP/.idea/
+KMP/local.properties
 
 # Generated local KMP binary consumed by SwiftPM
 Packages/WeeveKMP/Artifacts/WeeveShared.xcframework/
