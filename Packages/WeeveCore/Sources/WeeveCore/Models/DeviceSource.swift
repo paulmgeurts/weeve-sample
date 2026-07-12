@@ -10,6 +10,7 @@ public enum DeviceSource: String, Codable, Hashable, Sendable, CaseIterable {
     case iPhone
     case iPad
 
+    @MainActor
     public static var current: DeviceSource {
         #if os(macOS)
         return .mac

@@ -3,6 +3,16 @@ import Testing
 @testable import WeeveCore
 
 struct TranscriptTests {
+    @Test
+    @MainActor
+    func currentDeviceSourceMatchesPlatform() {
+        #if os(macOS)
+        #expect(DeviceSource.current == .mac)
+        #else
+        #expect([DeviceSource.iPhone, .iPad].contains(.current))
+        #endif
+    }
+
     @Test func codableRoundTrip() throws {
         let original = Transcript.fixture(summary: TranscriptSummary(overview: "Short overview", actionItems: ["Do the thing"]))
 
